@@ -1,60 +1,87 @@
-# AI Student Buddy
+# 🎓 AI Student Buddy
 
-An adaptive learning platform: generate quizzes on any topic, turn PDFs into summaries, flashcards and quizzes, and let the difficulty adjust to your scores.
+**An adaptive learning platform:** generate quizzes on any topic, turn PDFs into summaries, flashcards and quizzes, and let the difficulty adjust to your scores.
 
-## Features
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle%20ORM-4169E1?logo=postgresql&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-2.5%20Flash-8E75B2?logo=googlegemini&logoColor=white)
 
-- AI quiz generation: any topic, three difficulty levels (easy, medium, hard), multiple-choice questions with explanations, powered by Gemini.
-- PDF learning: upload a PDF, then generate a summary, flashcards or a quiz from its text. Past PDFs are kept in history and can be regenerated.
-- Adaptive difficulty: the next quiz difficulty is suggested from your last score; you can accept or override the suggestion.
-- Performance dashboard: score line chart with difficulty markers, history table and KPIs.
-- Authentication: register/login with hashed passwords (bcrypt), JWT access token (15 min) and refresh token (7 days).
-- Output storage: every AI-generated file is saved to disk with a metadata block and can be listed and downloaded.
+**Jump to:** [Features](#-features) · [Adaptive difficulty](#-adaptive-difficulty) · [Architecture](#-architecture) · [API](#-api) · [Setup](#-setup) · [Limitations](#-limitations)
 
-## Adaptive difficulty
+> ⚠️ **Repo status (delete this note once fixed):** the shared `lib/` packages that the API imports (`@workspace/db` schema, API client, generated types) are not in this repository yet, so the project cannot be built from a fresh clone. Add the `lib/` folder to make it runnable.
+
+---
+
+## ✨ Features
+
+- **AI quiz generation:** any topic, three difficulty levels (easy, medium, hard), multiple-choice questions with explanations, powered by Gemini 2.5 Flash.
+- **PDF learning:** upload a PDF, then generate a **summary**, **flashcards** or a **quiz** from its text. Revisit past PDFs from history and regenerate content.
+- **Adaptive difficulty:** the next quiz difficulty is suggested from your last score. You can **accept or override** the suggestion.
+- **Performance dashboard:** score line chart with difficulty markers, history table and KPIs.
+- **Authentication:** register/login with hashed passwords (bcrypt), JWT access token (15 min) and refresh token (7 days).
+- **Output storage:** every AI-generated file is saved to disk with a metadata block and can be listed and downloaded.
+
+---
+
+## 🎚️ Adaptive difficulty
 
 The adaptive logic is intentionally simple and transparent (rule-based, not a learned model):
 
 | Last quiz score | Next difficulty |
 |---|---|
-| 75% or higher | one level up (capped at hard) |
-| below 50% | one level down (floored at easy) |
-| 50% to 74% | stay at the same level |
+| 75% or higher | one level **up** (capped at hard) |
+| below 50% | one level **down** (floored at easy) |
+| 50% to 74% | **stay** at the same level |
 
-Each result stores a reward value (`score / 100`) with the suggestion, plus the user's decision (accept or override), which builds a history for the charts and for a possible future learned policy.
+Each result also stores a reward value (`score / 100`) with the suggestion, and the user's decision (accept or override) is recorded, which gives a history for charts and for a future learned policy.
 
-## Architecture
+---
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
     U[React + Vite SPA] -->|REST + JWT| R[Express routes]
     R --> S[Services: quiz grading, PDF, output files]
-    S --> G[Gemini]
+    S --> G[Gemini 2.5 Flash]
     S --> DB[(PostgreSQL via Drizzle ORM)]
     S --> F[output/ folder: generated_files, saved_results]
 ```
 
-- Routes handle HTTP only: parse, validate, respond.
-- Services hold business logic: AI calls, grading, file I/O.
-- PostgreSQL stores users, quizzes, results, PDFs and performance history.
+- **Routes** handle HTTP only: parse, validate, respond.
+- **Services** hold business logic: AI calls, grading, file I/O.
+- **PostgreSQL** stores users, quizzes, results, PDFs and performance history.
 
-**Tech stack**
+<details>
+<summary><b>Tech stack</b></summary>
 
 | Area | Technology |
 |---|---|
 | API | Node.js, Express 5, TypeScript |
-| AI | Google Gemini (`@google/genai`) |
+| AI | Google Gemini 2.5 Flash (`@google/genai`) |
 | Database | PostgreSQL, Drizzle ORM |
 | Auth | JWT, bcryptjs |
 | PDF handling | multer (upload), pdf-parse (text extraction) |
 | Frontend | React, Vite, TypeScript, Zustand, TanStack Query, Recharts, wouter |
 | Monorepo | pnpm workspaces |
 
-**Frontend pages:** Landing, Auth, Dashboard, Generate Quiz, Take Quiz, Results, PDF Learning, PDF History, PDF Summary, Flashcards, Profile.
+</details>
 
-## API
+<details>
+<summary><b>Frontend pages</b></summary>
 
-**Authentication**
+Landing, Auth, Dashboard, Generate Quiz, Take Quiz, Results, PDF Learning, PDF History, PDF Summary, Flashcards, Profile.
+
+</details>
+
+---
+
+## 📡 API
+
+<details>
+<summary><b>Authentication</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -62,7 +89,10 @@ flowchart LR
 | POST | `/api/auth/login` | Log in, get JWT tokens |
 | POST | `/api/auth/refresh` | Refresh the access token |
 
-**Quiz and PDF learning**
+</details>
+
+<details>
+<summary><b>Quiz and PDF learning</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -75,7 +105,10 @@ flowchart LR
 | POST | `/api/pdf/:id/flashcards` | Generate flashcards |
 | POST | `/api/pdf/:id/quiz` | Generate a quiz from the PDF |
 
-**Results, profile, adaptive learning, output history**
+</details>
+
+<details>
+<summary><b>Results, profile, adaptive learning, output history</b></summary>
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -89,9 +122,13 @@ flowchart LR
 | GET | `/api/output-history` | List generated files, newest first |
 | GET | `/api/output-history/download/:subdir/:filename` | Download a generated file |
 
-## Setup
+</details>
 
-Requirements: Node.js, pnpm, PostgreSQL, a Gemini API key.
+---
+
+## 🚀 Setup
+
+**Requirements:** Node.js, pnpm, PostgreSQL, a Gemini API key.
 
 ```bash
 git clone https://github.com/Sajal-10903/AI-Student-Buddy-App.git
@@ -117,19 +154,30 @@ pnpm --filter @workspace/api-server run dev
 pnpm --filter @workspace/student-buddy run dev
 ```
 
-**Generated output files** are written under `output/`: `output/generated_files/` holds summaries, flashcards, topic quizzes and PDF quizzes; `output/saved_results/` holds graded quiz results. Files are named with a timestamp and random id and carry a `_meta` block (type, user id, topic, created time).
+<details>
+<summary><b>Generated output files</b></summary>
 
-## Limitations
+Everything the AI generates is written under `output/`:
 
-- This repository does not currently include the shared `lib/` workspace packages (`@workspace/db` schema, API client, generated types) that the API imports, so the project cannot be built from a fresh clone until that folder is added.
-- If `SESSION_SECRET` is not set, the code falls back to a built-in development secret -- always set your own before deploying; the fallback should be removed for production use.
+| Directory | Contents |
+|---|---|
+| `output/generated_files/` | Summaries, flashcards, topic quizzes, PDF quizzes |
+| `output/saved_results/` | Graded quiz results |
+
+Files are named with a timestamp and random id and carry a `_meta` block (type, user id, topic, created time).
+
+</details>
+
+---
+
+## ⚠️ Limitations
+
+- **Missing `lib/` packages** in this repo (see the note at the top).
+- If `SESSION_SECRET` is not set, the code falls back to a built-in development secret. Always set your own before deploying; the fallback should be removed.
 - The adaptive system is rule-based with fixed thresholds; it does not learn from data.
 - Quiz and flashcard quality depends on the LLM; questions are not fact-checked.
 - No automated tests are included.
 
-## Author
+---
 
-**Sajal Raj**
-- GitHub: [Sajal-10903](https://github.com/Sajal-10903)
-- Portfolio: [sajalraj-portfolio.vercel.app](https://sajalraj-portfolio.vercel.app)
-- LinkedIn: [linkedin.com/in/sajal-raj-456b31252](https://www.linkedin.com/in/sajal-raj-456b31252/)
+**Author:** [Sajal Raj](https://github.com/Sajal-10903) · [Portfolio](https://sajalraj-portfolio.vercel.app) · [LinkedIn](https://www.linkedin.com/in/sajal-raj-456b31252/)
